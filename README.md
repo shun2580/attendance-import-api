@@ -4,7 +4,7 @@
 
 ## 今あるもの
 
-今あるのは骨組みだけ。Hono のサーバーの起動、状態を返す入口 1 つ、それを確かめる Vitest の試験 1 本がある。勤怠データの受け取り、一覧、データベース、認証はまだ作っていない。
+Hono のサーバーの起動、状態を返す入口 1 つ、データベース(PostgreSQL)の表 3 つ(会社・社員・勤怠)と、それを作る移行、架空の見本データ、これらを確かめる Vitest の試験がある。勤怠データの受け取り、一覧、認証はまだ作っていない。サーバーは、まだデータベースを読み書きしない。
 
 ## 仕様
 
@@ -18,19 +18,44 @@
 
 ## 起動と試験
 
-必要な物は Node.js(版は `.node-version` に書いた物)。部品を取ってくる道具は、Node.js に付いている npm を使う。
+必要な物は Node.js(版は `.node-version` に書いた物)と Docker(Compose を含む)。部品を取ってくる道具は、Node.js に付いている npm を使う。
+
+まっさらな写しで全部を確かめる命令は 1 つ。CI と同じ順(部品の入れ直し・型の検め・試験用のデータベースの起動・試験・build・データベースの停止)で進む。
+
+```bash
+bash scripts/ci/test.sh
+```
+
+開発用のデータベースは次のように使う。
 
 ```bash
 npm ci --ignore-scripts   # 部品を package-lock.json のとおりに入れる
-npm test                  # 試験(Vitest)
+npm run db:up             # データベースを起こす
+npm run db:migrate        # 表を作る(何度打ってもよい)
+npm run db:seed           # 架空の会社と社員を入れる(何度打っても増えない)
+bash scripts/db.sh psql   # 中を見る(終わる時は \q)
+npm run db:down           # 止める(中のデータは消える)
+```
+
+データベースはネットワークの口を開かない。この repo の中の `.db/` に置かれる unix の socket だけでつなぐ。パスワードは無く、socket を使えるのは起こした本人だけ。サーバーの起動では表を変えない。表を変えるのは `npm run db:migrate` だけ。
+
+試験だけを打ち直す時は、試験用のデータベースを起こしてから打つ(開発用のデータは使わない)。
+
+```bash
+bash scripts/db.sh up test
+npm test
+bash scripts/db.sh down test
+```
+
+そのほか。
+
+```bash
 npm run typecheck         # 型の検め
 npm run build             # dist/ へ変換する
-npm start                 # 起動する(build の後)
+npm start                 # サーバーを起動する(build の後)
 ```
 
 起動すると、この機械の中からだけ届く口 `127.0.0.1:3000` で待ち受ける。`http://127.0.0.1:3000/healthz` を呼ぶと `{"status":"ok"}` が返る。
-
-`bash scripts/ci/test.sh` は、CI と同じ順(部品の入れ直し・型の検め・試験・build)をまとめて打つ。
 
 ## AI を使った開発
 

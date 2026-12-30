@@ -30,6 +30,10 @@ cd "$ROOT"
 
 npm ci --ignore-scripts
 npm run typecheck
+# A database of its own for the tests, thrown away at the end, also when a test fails.
+trap 'bash scripts/db.sh down test' EXIT
+bash scripts/db.sh up test
+export DB_SOCKET_DIR="$ROOT/.db/test"
 mkdir -p test-results
 npx --no-install vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/vitest.xml
 npm run build
