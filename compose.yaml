@@ -1,0 +1,29 @@
+# The database for development and tests. Nothing listens on a network: the container has no network at all, and
+# PostgreSQL is reached only through the unix socket it puts into a directory of this repository (.db/, git-ignored).
+# Start and stop it with scripts/db.sh, which creates that directory and passes your user id.
+name: attendance-import-api
+
+services:
+  db:
+    image: postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    network_mode: none
+    user: "${DB_UID:-1000}:${DB_GID:-1000}"
+    command: ["postgres", "-c", "listen_addresses=", "-c", "unix_socket_permissions=0700"]
+    environment:
+      # No password: only the owner of the socket can connect, and there is no network.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: attendance
+      TZ: Asia/Tokyo
+    volumes:
+      - ./.db/${DB_SLOT:-dev}:/var/run/postgresql
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    # The data lives in memory and is gone when the container stops: no volume is left behind.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # While the image initialises the database it runs a temporary server on the same socket. Wait until the real
+      # server is process 1.
+      test: ["CMD-SHELL", "grep -qx postgres /proc/1/comm && pg_isready -q -U postgres -d attendance"]
+      interval: 1s
+      timeout: 3s
+      retries: 60

@@ -89,13 +89,13 @@ updates:
   #       update-types: ["minor", "patch"]
   #
   # Container images in compose files (a separate ecosystem from "docker")
-  # - package-ecosystem: "docker-compose"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "monthly"
-  #   cooldown:
-  #     default-days: 7
-  #   groups:
-  #     docker-compose:
-  #       patterns: ["*"]
-  #       update-types: ["minor", "patch"]
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

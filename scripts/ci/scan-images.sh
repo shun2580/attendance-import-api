@@ -72,7 +72,7 @@ BUILDS=()
 # product: 1 when the repository already takes at least one image from a registry. The list that check-image-pins.sh
 # --list prints being empty then means the pin check lost sight of them, and the scan fails instead of passing on the
 # built images alone. 0 (the default) lets a repository that takes no image from a registry pass.
-REQUIRE_REGISTRY_IMAGE=0
+REQUIRE_REGISTRY_IMAGE=1
 
 usage() {
     echo "usage: scripts/ci/$NAME.sh [--base=<commit>] [--image=<reference>]" >&2
